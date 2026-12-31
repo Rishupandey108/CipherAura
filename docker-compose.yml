@@ -1,0 +1,62 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: securevault
+      MYSQL_USER: securevault
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL","mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+    volumes:
+      - mysql_data:/var/lib/mysql
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:?Set MINIO_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?Set MINIO_PASSWORD}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "127.0.0.1:9001:9001"
+  app:
+    build: .
+    restart: on-failure
+    depends_on:
+      mysql:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      DB_ENGINE: mysql
+      DB_HOST: mysql
+      DB_USER: securevault
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: securevault
+      STORAGE_MODE: minio
+      MINIO_ENDPOINT: minio:9000
+      MINIO_USER: ${MINIO_USER}
+      MINIO_PASSWORD: ${MINIO_PASSWORD}
+      MASTER_KEY: ${MASTER_KEY:?Set MASTER_KEY}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      RESET_DELIVERY: ${RESET_DELIVERY:-disabled}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      DEMO_AUTH: ${DEMO_AUTH:-false}
+      APP_ORIGIN: http://localhost:5000
+      APP_RP_ID: localhost
+      BIND_ADDRESS: 0.0.0.0
+    ports:
+      - "127.0.0.1:5000:5000"
+volumes:
+  mysql_data:
+  minio_data:

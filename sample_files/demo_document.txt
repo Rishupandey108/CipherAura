@@ -1,0 +1,4 @@
+CipherAura demonstration document
+This sample contains no personal or confidential information.
+Use it to demonstrate AES-256-GCM encryption, recipient authorization,
+local decryption, share revocation, and key rotation.

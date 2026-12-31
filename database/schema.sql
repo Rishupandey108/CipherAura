@@ -1,0 +1,43 @@
+CREATE TABLE IF NOT EXISTS users (
+ id VARCHAR(36) PRIMARY KEY, username VARCHAR(40) UNIQUE NOT NULL, email VARCHAR(120) UNIQUE NOT NULL,
+ password_hash VARCHAR(255) NOT NULL, full_name VARCHAR(100) NOT NULL, phone VARCHAR(24) NOT NULL,
+ organization VARCHAR(100) NOT NULL, department VARCHAR(100) NOT NULL, city VARCHAR(80) NOT NULL,
+ state VARCHAR(80) NOT NULL, country VARCHAR(80) NOT NULL, role VARCHAR(12) NOT NULL,
+ rsa_public TEXT, created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS devices (
+ id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36) NOT NULL, label VARCHAR(80) NOT NULL,
+ mode VARCHAR(20) NOT NULL, credential_id VARCHAR(700) UNIQUE, public_key TEXT NOT NULL, sign_count BIGINT NOT NULL,
+ created_at BIGINT NOT NULL, FOREIGN KEY(user_id) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS files (
+ id VARCHAR(36) PRIMARY KEY, owner_id VARCHAR(36) NOT NULL, filename VARCHAR(255) NOT NULL,
+ media_type VARCHAR(120) NOT NULL, size_bytes BIGINT NOT NULL, version_no INTEGER NOT NULL,
+ object_key VARCHAR(150) NOT NULL, cipher_hash VARCHAR(64) NOT NULL, iv VARCHAR(32) NOT NULL,
+ master_iv VARCHAR(32) NOT NULL, master_wrap TEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL,
+ FOREIGN KEY(owner_id) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS file_grants (
+ file_id VARCHAR(36) NOT NULL, recipient_id VARCHAR(36) NOT NULL, envelope TEXT NOT NULL, version_no INTEGER NOT NULL,
+ PRIMARY KEY(file_id,recipient_id), FOREIGN KEY(file_id) REFERENCES files(id), FOREIGN KEY(recipient_id) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS challenges (
+ id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36) NOT NULL, file_id VARCHAR(36) NOT NULL,
+ version_no INTEGER NOT NULL, cipher_hash VARCHAR(64) NOT NULL, device_id VARCHAR(36) NOT NULL,
+ nonce VARCHAR(80) NOT NULL, challenge VARCHAR(80) NOT NULL, expires_at BIGINT NOT NULL, used BOOLEAN NOT NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id), FOREIGN KEY(file_id) REFERENCES files(id), FOREIGN KEY(device_id) REFERENCES devices(id)
+);
+CREATE TABLE IF NOT EXISTS audit_log (
+ id VARCHAR(36) PRIMARY KEY, actor_id VARCHAR(36), file_id VARCHAR(36), event_type VARCHAR(50) NOT NULL,
+ outcome VARCHAR(20) NOT NULL, detail VARCHAR(500) NOT NULL, created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS web_sessions (
+ sid_hash VARCHAR(64) PRIMARY KEY, user_id VARCHAR(36), csrf VARCHAR(80) NOT NULL,
+ expires_at BIGINT NOT NULL, enrollment TEXT
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+ token_hash VARCHAR(64) PRIMARY KEY, user_id VARCHAR(36) NOT NULL,
+ created_at BIGINT NOT NULL, expires_at BIGINT NOT NULL, used BOOLEAN NOT NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id)
+);
